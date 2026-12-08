@@ -120,6 +120,9 @@ export async function POST(request: NextRequest) {
     const product = await prisma.product.create({
       data: {
         ...rest,
+        // `stock` es el total que el POS lee (y escribe) en cada movimiento.
+        // Sin esto el producto nacía con stock = 0 aunque tuviera unidades.
+        stock: rest.stockTienda + rest.stockAlmacen,
         price: new Prisma.Decimal(rest.price),
         comparePrice: rest.comparePrice ? new Prisma.Decimal(rest.comparePrice) : null,
         primaryCategoryId,

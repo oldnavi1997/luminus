@@ -7,6 +7,7 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { sincronizarProducto } from "@/lib/algolia-sync";
 import { primeraEsFoto, MENSAJE_PRIMERA_FOTO, esGif, MENSAJE_GIF } from "@/lib/media";
 import { CAMPOS_DIMENSION, sincronizarDimensiones } from "@/lib/dimensiones";
+import { sincronizarStockTotal } from "@/lib/stock-total";
 
 const variantSelect = {
   id: true,
@@ -107,6 +108,7 @@ export async function PUT(
       }
     }
 
+    const tocaStock = rest.stockTienda !== undefined || rest.stockAlmacen !== undefined;
     const product = await prisma.product.update({
       where: { id },
       data: {
@@ -121,6 +123,11 @@ export async function PUT(
       },
       include: { categories: true },
     });
+
+    // `stock` es el total tienda + almacén que mantiene el POS. Se recalcula en
+    // SQL sobre las columnas ya guardadas: si solo llegó una de las dos, la otra
+    // es la de la fila, y una venta concurrente no deja el total desfasado.
+    if (tocaStock) await sincronizarStockTotal(id);
 
     const tocaDimensiones = CAMPOS_DIMENSION.some((c) => rest[c] !== undefined);
     if (variantIds !== undefined || tocaDimensiones) {
